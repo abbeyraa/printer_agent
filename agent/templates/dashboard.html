@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Print Agent</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+</head>
+<body>
+  <header class="page-header">
+    <div class="wrap topbar">
+      <div class="brand-block">
+        <h1>Print Agent</h1>
+        <div class="header-meta">
+          <span class="printer" id="printerName">{{ printer_name }}</span>
+          <span class="status-pill" id="agentState">Checking</span>
+        </div>
+      </div>
+      <div class="toolbar" aria-label="Dashboard controls">
+        <input id="apiKey" type="password" placeholder="API key" autocomplete="off">
+        <button class="secondary" id="saveKeyBtn" type="button">Save Key</button>
+        <button class="secondary" id="refreshBtn" type="button">&#8635; Refresh</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap page-body">
+    <section class="ops-hero" aria-label="Printer health monitor">
+      <div class="health-card" id="healthCard">
+        <div class="health-main">
+          <span class="health-kicker">Event Operations</span>
+          <strong id="healthTitle">Checking agent</strong>
+          <span id="healthDetail">Waiting for status response.</span>
+        </div>
+        <div class="health-grid">
+          <div>
+            <span>Primary</span>
+            <strong id="primaryPrinterLabel">-</strong>
+          </div>
+          <div>
+            <span>Fallback</span>
+            <strong id="secondaryPrinterLabel">-</strong>
+          </div>
+          <div>
+            <span>Last Success</span>
+            <strong id="lastSuccessLabel">-</strong>
+          </div>
+          <div>
+            <span>Last Failure</span>
+            <strong id="lastFailureLabel">-</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Job status">
+      <div class="stat stat-queued"><span>Queued</span><strong id="queuedCount">0</strong></div>
+      <div class="stat stat-printing"><span>Printing</span><strong id="printingCount">0</strong></div>
+      <div class="stat stat-success"><span>Success</span><strong id="successCount">0</strong></div>
+      <div class="stat stat-failed"><span>Failed / Uncertain</span><strong id="failedCount">0</strong></div>
+    </section>
+
+    <div class="main-layout">
+      <section class="workspace">
+        <div class="monitor-grid">
+          <section class="panel queue-panel">
+            <div class="panel-head">
+              <div>
+                <h2>Live Queue</h2>
+                <p class="panel-subtitle">Pending jobs waiting for the worker.</p>
+              </div>
+              <span class="muted small-text" id="queueUpdated">Not loaded</span>
+            </div>
+            <div class="panel-body queue-body" id="queueBody">
+              <div class="empty-state">No pending jobs.</div>
+            </div>
+          </section>
+
+          <section class="panel health-panel">
+            <div class="panel-head">
+              <div>
+                <h2>Health Monitor</h2>
+                <p class="panel-subtitle">Capabilities, state file, and fallback condition.</p>
+              </div>
+              <span class="status-pill" id="healthBadge">Checking</span>
+            </div>
+            <div class="panel-body health-list" id="healthList">
+              <div class="health-row"><span>RAW Text</span><strong>Checking</strong></div>
+              <div class="health-row"><span>Raster PNG</span><strong>Checking</strong></div>
+              <div class="health-row"><span>State File</span><strong>Checking</strong></div>
+              <div class="health-row"><span>Primary Route</span><strong>Checking</strong></div>
+              <div class="health-row"><span>Failures</span><strong>Checking</strong></div>
+            </div>
+          </section>
+        </div>
+
+        <section class="jobs-panel panel">
+          <div class="panel-head">
+            <div>
+              <h2>Recent Jobs</h2>
+              <p class="panel-subtitle">Latest queue history from every connected project.</p>
+            </div>
+            <span class="muted small-text" id="lastUpdated">Never updated</span>
+          </div>
+          <div class="panel-body jobs-body">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Detail</th>
+                    <th>Source</th>
+                    <th>Printer</th>
+                    <th>Cop.</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="jobsBody">
+                  <tr><td colspan="6" class="muted">No jobs yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <aside class="sidebar" aria-label="Printer agent settings">
+        <details class="panel accordion">
+          <summary class="panel-head accordion-head">
+            <div>
+              <h2>Runtime Settings</h2>
+              <p class="panel-subtitle">Host, port, and API access.</p>
+            </div>
+            <span class="accordion-arrow">&#9662;</span>
+          </summary>
+          <div class="panel-body form-grid">
+            <label for="bindHost">Host</label>
+            <input id="bindHost" type="text" placeholder="0.0.0.0">
+
+            <label for="bindPort">Port</label>
+            <input id="bindPort" type="number" min="1" max="65535" placeholder="5000">
+
+            <label for="runtimeApiKey">API Key</label>
+            <input id="runtimeApiKey" type="text" placeholder="Leave blank to disable">
+
+            <label>URLs</label>
+            <div class="value-stack" id="serviceUrls">Loading...</div>
+
+            <div class="form-actions full-row">
+              <button id="saveRuntimeBtn" type="button">Save Runtime</button>
+            </div>
+            <div class="notice full-row" id="runtimeNotice"></div>
+          </div>
+        </details>
+
+        <details class="panel accordion" open>
+          <summary class="panel-head accordion-head">
+            <div>
+              <h2>Printer Routing</h2>
+              <p class="panel-subtitle">Primary and fallback selection.</p>
+            </div>
+            <div class="accordion-right">
+              <span class="muted small-text" id="routingState">Primary only</span>
+              <span class="accordion-arrow">&#9662;</span>
+            </div>
+          </summary>
+          <div class="panel-body form-grid">
+            <label for="primaryPrinter">Primary</label>
+            <select id="primaryPrinter"></select>
+
+            <label for="secondaryPrinter">Fallback</label>
+            <select id="secondaryPrinter">
+              <option value="">No fallback printer</option>
+            </select>
+
+            <label>Failover</label>
+            <div>
+              <div class="status-pill" id="failoverBadge">Checking</div>
+              <div class="muted small-text" id="failoverMeta">Secondary printer is used when primary fails.</div>
+            </div>
+
+            <div class="form-actions full-row">
+              <button class="secondary" id="refreshPrintersBtn" type="button">Refresh List</button>
+              <button id="savePrinterConfigBtn" type="button">Save Config</button>
+            </div>
+            <div class="notice full-row" id="printerConfigNotice"></div>
+          </div>
+        </details>
+
+        <details class="panel accordion">
+          <summary class="panel-head accordion-head">
+            <div>
+              <h2>Raster Calibration</h2>
+              <p class="panel-subtitle">Horizontal shift and margins for GDI raster print.</p>
+            </div>
+            <span class="accordion-arrow">&#9662;</span>
+          </summary>
+          <div class="panel-body form-grid">
+            <label for="rasterShiftX">Shift X (mm)</label>
+            <input id="rasterShiftX" type="number" min="-10" max="10" step="0.1">
+
+            <label for="rasterSideMargin">Side Margin (mm)</label>
+            <input id="rasterSideMargin" type="number" min="0" max="8" step="0.1">
+
+            <label>Last Layout</label>
+            <div class="value-stack mono small-text" id="lastRasterLayout">No raster print yet.</div>
+
+            <div class="form-actions full-row">
+              <button id="saveCalibrationBtn" type="button">Save Calibration</button>
+            </div>
+            <div class="notice full-row" id="calibrationNotice"></div>
+          </div>
+        </details>
+
+        <details class="panel accordion">
+          <summary class="panel-head accordion-head">
+            <div>
+              <h2>Test Print</h2>
+              <p class="panel-subtitle">Send a quick RAW text job.</p>
+            </div>
+            <span class="accordion-arrow">&#9662;</span>
+          </summary>
+          <div class="panel-body form-grid">
+            <label for="projectName">Project</label>
+            <input id="projectName" type="text" placeholder="e.g. SIPAM">
+
+            <label for="sourceName">Source</label>
+            <input id="sourceName" type="text" placeholder="e.g. checkin-app">
+
+            <label for="copies">Copies</label>
+            <input id="copies" type="number" min="1" max="{{ max_copies }}" value="1">
+
+            <label for="text">Text</label>
+            <textarea id="text">Receipt Test
+Order #123
+Thank you</textarea>
+
+            <div class="form-actions full-row">
+              <button class="secondary" id="clearBtn" type="button">Clear</button>
+              <button id="printBtn" type="button">Print</button>
+            </div>
+            <div class="notice full-row" id="formNotice"></div>
+          </div>
+        </details>
+      </aside>
+    </div>
+  </main>
+
+  <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+</body>
+</html>

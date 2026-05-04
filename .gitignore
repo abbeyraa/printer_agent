@@ -1,0 +1,46 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual env
+.venv/
+venv/
+env/
+
+# Test / tooling cache
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Build output
+build/
+dist/
+*.egg-info/
+
+# Local env and runtime state
+.env
+.env.*
+!/.env.example
+print_agent.log
+*.log
+print_agent_state.json
+*.tmp
+*.bak
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Keep tracked project files
+!.gitignore
+!/README.md
+!/requirements.txt
+!/build_exe.bat
+!/print_agent.py
+!/print-agent.spec
+!/agent/
